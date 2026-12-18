@@ -241,7 +241,7 @@
       clearTimeout(state.simTimer);
       state.simTimer = null;
     }
-    $("simTimerBtn").textContent = "▶ 演练持续倒地 12 秒计时";
+    $("simTimerBtn").textContent = "▶ 一键模拟倒地 12 秒计时";
     $("simTimerBtn").classList.remove("danger");
   }
 
