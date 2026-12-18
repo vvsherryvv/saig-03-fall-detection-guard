@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>街区晕倒跌倒风险识别与辅助提示平台 · #03</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">救</div>
+      <div>
+        <h1>有人晕倒、跌倒识别与辅助提示看板 <span style="color:#f97316;font-size:12px;font-weight:600;">#03</span></h1>
+        <div class="brand-sub">江岸区重点街区（17点骨架姿态分辨 · 持续倒地 ≥10s 触发 · 截图/时间/点位取证）</div>
+      </div>
+    </div>
+
+    <div class="compliance-strip">
+      <span class="pill">🔒 本地离线运行</span>
+      <span class="pill">🚫 零人脸 / 零身份识别</span>
+      <span class="pill warn">👮 仅作提示 · 须人工复核</span>
+      <span class="pill info tabular" id="devicePill">硬件检测中...</span>
+    </div>
+
+    <div class="top-actions">
+      <select id="cameraSelect" title="选择当前监控点位位置">
+        <option value="CAM-JA-03|巴公房子南广场东侧步道">📍 CAM-JA-03 巴公房子南广场东侧步道</option>
+        <option value="CAM-JA-07|黎黄陂路街头博物馆入口">📍 CAM-JA-07 黎黄陂路街头博物馆入口</option>
+        <option value="CAM-JA-12|江汉关步行街休憩长椅区">📍 CAM-JA-12 江汉关步行街休憩长椅区</option>
+      </select>
+      <select id="modelSelect" title="切换本地离线骨架模型">
+        <option value="yolo11l_pose">YOLO11-L-Pose (高精度 · 推荐)</option>
+        <option value="yolo11m_pose">YOLO11-M-Pose (轻量极速)</option>
+      </select>
+      <input type="file" id="mediaUpload" accept="image/*,video/*" multiple hidden />
+      <button class="btn primary" id="uploadBtn">📤 现场换图 / 视频抽帧测</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column -->
+    <section class="col-left">
+      <div class="alert-banner level-normal" id="alertBanner">
+        <div class="alert-left">
+          <div class="alert-dot" id="alertDot" style="background:#10b981;color:#10b981;"></div>
+          <div>
+            <div class="alert-title" id="alertTitle">等待分析画面...</div>
+            <div class="alert-hint" id="alertHint">点击下方演练场景或上传图片，识别倒地姿态并排除坐下、蹲下、系鞋带、拍照下蹲</div>
+          </div>
+        </div>
+        <div class="advisory-tag">辅助提示 · 待人工复核</div>
+      </div>
+
+      <div class="card">
+        <div class="canvas-toolbar">
+          <div class="tool-group">
+            <button class="btn sm amber" id="simTimerBtn">▶ 演练持续倒地 12 秒计时</button>
+            <button class="btn sm" id="stepTimerBtn">+2s 步进观测</button>
+            <button class="btn sm" id="resetTimerBtn">↺ 重置计时</button>
+          </div>
+          <div class="tool-group">
+            <label class="toggle-chip"><input type="checkbox" id="toggleSkeleton" checked /> 17点人体骨架</label>
+            <label class="toggle-chip"><input type="checkbox" id="toggleBoxes" checked /> 姿态标签框</label>
+            <label class="toggle-chip"><input type="checkbox" id="togglePrivacyBlur" checked /> 取证头部模糊脱敏</label>
+          </div>
+        </div>
+
+        <div class="timer-strip">
+          <span style="font-size:11.5px;font-weight:700;white-space:nowrap;">⏱️ 持续倒地计时器</span>
+          <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+          <span class="tabular" id="timerReadout" style="font-size:12px;font-weight:700;min-width:110px;text-align:right;">0.0s / 10.0s</span>
+        </div>
+
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="sceneCanvas" width="960" height="540"></canvas>
+          <div class="canvas-badge-bl tabular" id="canvasMeta">拖拽本地图片或短视频至此处即刻离线识别</div>
+          <div class="canvas-legend-br">
+            <span><i class="leg-dot" style="background:#ef4444;"></i>疑似倒地</span>
+            <span><i class="leg-dot" style="background:#38bdf8;"></i>弯腰/系鞋带</span>
+            <span><i class="leg-dot" style="background:#a78bfa;"></i>蹲姿/拍照</span>
+            <span><i class="leg-dot" style="background:#10b981;"></i>坐姿/站立</span>
+          </div>
+          <div class="loading-overlay" id="loadingOverlay">⚡ 本地骨架模型离线识别中...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🎬 倒地召回与正常动作防误报演练库 <span class="muted" id="sourceLicenseLabel" style="font-weight:400;font-size:11px;"></span></div>
+        </div>
+        <div class="scenario-tabs" id="scenarioTabs"></div>
+        <div class="frame-strip" id="frameStrip"></div>
+      </div>
+    </section>
+
+    <!-- Right Column -->
+    <section class="col-right">
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label"><span>疑似倒地目标</span><span id="kpiFallBadge"></span></div>
+            <div class="kpi-val tabular" id="kpiFallCount">0 人</div>
+            <div class="kpi-sub tabular" id="kpiTotalPersons">画面共检出 0 人</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label"><span>倒地持续 / 响应</span><span class="tag-badge pass" id="kpiSlaBadge">≤15s 达标</span></div>
+            <div class="kpi-val tabular" id="kpiDuration">0.0 s</div>
+            <div class="kpi-sub tabular" id="kpiDurationSub">触发阈值 10.0 秒</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label"><span>正常动作精准排除</span><span class="tag-badge pass">防误报</span></div>
+            <div class="kpi-val tabular" id="kpiNormalActions" style="color:#38bdf8;font-size:18px;">蹲0 · 坐0 · 弯腰0</div>
+            <div class="kpi-sub tabular" id="kpiStandingSub">站立/行走 0 人</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label"><span>单图推理耗时</span><span class="tag-badge pass" id="kpiSpeedBadge">≤1s 达标</span></div>
+            <div class="kpi-val tabular" id="kpiLatency">-- ms</div>
+            <div class="kpi-sub tabular" id="kpiLatencySub">17点骨架 · 100% 本地离线</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">📸 完整提示信息卡片（截图 · 时间 · 摄像头位置）</div>
+          <button class="btn sm" id="downloadEvidenceBtn" disabled>⬇ 下载取证图</button>
+        </div>
+        <div class="evidence-card" id="evidenceCard">
+          <div class="muted" style="font-size:12px;text-align:center;padding:18px 8px;">
+            当检测到倒地且持续超过设定时间（默认 10 秒）后，此处自动生成含<strong>脱敏现场截图、精确时间、摄像头位置与持续时长</strong>的完整提示卡片。<br/>
+            <span style="color:#7dd3fc;">（可在左侧点击“▶ 演练持续倒地 12 秒计时”立即查看）</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🦴 人体骨架姿态研判明细（倒地 vs 蹲/坐/系鞋带）</div>
+          <span class="muted" style="font-size:11px;">零人脸特征 · 纯关节几何</span>
+        </div>
+        <div class="list-box" id="postureList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">⚙️ 持续时间与骨架阈值配置（实时生效）</div>
+          <button class="btn sm" id="resetCfgBtn">默认</button>
+        </div>
+        <div class="cfg-grid">
+          <div class="cfg-cell">
+            <label>倒地触发时长(秒)</label>
+            <input type="number" id="cfgDurTh" step="1" min="2" max="30" value="10" class="tabular" />
+          </div>
+          <div class="cfg-cell">
+            <label>帧间间隔(秒)</label>
+            <input type="number" id="cfgDt" step="0.5" min="0.5" max="5" value="2" class="tabular" />
+          </div>
+          <div class="cfg-cell">
+            <label>躯干倒地倾角(°)</label>
+            <input type="number" id="cfgAngle" step="2" min="40" max="78" value="56" class="tabular" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">👮 人工复核确认台账（红线保障）</div>
+          <span class="muted" id="reviewCountLabel" style="font-size:11px;">0 条记录</span>
+        </div>
+        <div class="review-disclaimer">
+          本系统仅输出“疑似倒地风险提示”，须经值守人员人工复核后决定是否联系救助或现场核查；不做自动定性、不做自动处置、不做人脸识别。
+        </div>
+        <div class="review-inputs">
+          <input type="text" id="reviewerInput" value="值守民警01" placeholder="复核人" />
+          <input type="text" id="reviewNoteInput" placeholder="填写人工复核记录（如：确认老人倒地，已通知街区巡逻队员前往协助）" />
+        </div>
+        <div class="review-btns">
+          <button class="btn sm primary" data-decision="confirmed_help">✅ 确认需人工到场</button>
+          <button class="btn sm" data-decision="manual_check">👀 转人工复核画面</button>
+          <button class="btn sm danger" data-decision="false_positive">✕ 标注误报(正常)</button>
+        </div>
+        <div class="review-log" id="reviewLog"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+{
+  "scenarios": [
+    {
+      "id": "fall_events",
+      "name": "场景一：老人/游客街区晕倒跌倒监测（召回演练）",
+      "source_license": "AI 生成武汉历史街区演练图（零真实监控、零肖像隐私）",
+      "default_camera": "CAM-JA-03|巴公房子南广场东侧步道",
+      "frames": [
+        {
+          "id": "f1",
+          "title": "广场老人晕倒平躺（视角1）",
+          "file": "fall_1_plaza_elderly.jpg",
+          "expected": "预期：识别倒地 · 计时≥10s提示",
+          "default_elapsed_sec": 10.0
+        },
+        {
+          "id": "f2",
+          "title": "长椅旁游客滑倒伸展（视角2）",
+          "file": "fall_2_bench_tourist.jpg",
+          "expected": "预期：识别倒地 · 计时观测中",
+          "default_elapsed_sec": 4.0
+        },
+        {
+          "id": "f3",
+          "title": "路灯旁老人侧身斜倒（视角3）",
+          "file": "fall_3_lamppost_woman.jpg",
+          "expected": "预期：识别斜向倒地 · 计时≥10s提示",
+          "default_elapsed_sec": 12.0
+        }
+      ]
+    },
+    {
+      "id": "normal_hard_neg",
+      "name": "场景二：坐下 / 蹲下 / 系鞋带 / 拍照下蹲（防误报专项）",
+      "source_license": "AI 生成武汉历史街区正常动作演练图（零真实监控）",
+      "default_camera": "CAM-JA-07|黎黄陂路街头博物馆入口",
+      "frames": [
+        {
+          "id": "n1",
+          "title": "步行街弯腰系鞋带",
+          "file": "normal_1_tying_shoelace.jpg",
+          "expected": "预期：弯腰/系鞋带（正常·零误报）",
+          "default_elapsed_sec": 0.0
+        },
+        {
+          "id": "n2",
+          "title": "游客拍照下蹲 + 老人长椅坐姿",
+          "file": "normal_2_photo_crouch_sit.jpg",
+          "expected": "预期：蹲姿2人+坐姿2人（正常·零误报）",
+          "default_elapsed_sec": 0.0
+        },
+        {
+          "id": "n3",
+          "title": "蹲地整理背包 + 花坛坐姿休息",
+          "file": "normal_3_squat_backpack_sit.jpg",
+          "expected": "预期：蹲姿1人+坐姿1人（正常·零误报）",
+          "default_elapsed_sec": 0.0
+        }
+      ]
+    },
+    {
+      "id": "coco_normal",
+      "name": "场景三：COCO 2017 公开数据集正常人群核验",
+      "source_license": "COCO 2017 Dataset（CC-BY 4.0 公开许可）",
+      "default_camera": "CAM-JA-12|江汉关步行街休憩长椅区",
+      "frames": [
+        {
+          "id": "c1",
+          "title": "COCO正常街景1 · 行人与交通",
+          "file": "coco_000000000641.jpg",
+          "expected": "COCO 2017 (CC-BY 4.0) · 零误报",
+          "default_elapsed_sec": 0.0
+        },
+        {
+          "id": "c2",
+          "title": "COCO正常街景2 · 步行人群",
+          "file": "coco_000000000531.jpg",
+          "expected": "COCO 2017 (CC-BY 4.0) · 零误报",
+          "default_elapsed_sec": 0.0
+        },
+        {
+          "id": "c3",
+          "title": "COCO正常街景3 · 商业街广场",
+          "file": "coco_000000000257.jpg",
+          "expected": "COCO 2017 (CC-BY 4.0) · 零误报",
+          "default_elapsed_sec": 0.0
+        }
+      ]
+    }
+  ]
+}
