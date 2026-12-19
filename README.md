@@ -19,6 +19,13 @@
 
 - **选型结论**：采用 **YOLO26m-Pose（17 关键点）+ 生物力学几何规则引擎**（躯干倾角 + 全身主轴倾角 + 臀踝高度比 + 屈膝角），兼顾端侧无 NMS 轻量化部署与零正常动作误报，保留 `YOLO11l-Pose / YOLO11m-Pose` 一键切换复验。
 
+
+### 4. 工程目录结构与自动化验证
+- **声明式配置**：[`configs/edge_config.yaml`](configs/edge_config.yaml)（集中管理模型、阈值与合规红线）
+- **架构与选型文档**：[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（含 Mermaid 架构图、ADR 选型记录与端侧实测指标）
+- **自动化测试与 CI**：[`tests/`](tests/) + [`.github/workflows/ci.yml`](.github/workflows/ci.yml) + [`Makefile`](Makefile) + [`pyproject.toml`](pyproject.toml)，执行 `make check` 一键完成语法检查、合规红线校验与端侧接口测试
+- **全天候监控流**：已接入总控工作台 **12 路 3 秒循环监控流**（`C01–C09` 对应 `#01–#09` 阳性样例流 + `C10–C12` 雨雾/大雪恶劣天气流），支持内网 `rtsp://` 零代码替换
+
 ---
 
 面向江岸区历史街区与步行广场老人/游客应急帮扶场景的**纯图片、100% 本地离线** 17 关键点骨架倒地识别、持续时长计时与完整取证提示原型系统。

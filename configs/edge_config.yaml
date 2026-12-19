@@ -1,0 +1,20 @@
+# #03 异常晕倒与跌倒识别 · 端侧声明式配置
+module:
+  id: "03"
+  name: "fall-detection-guard"
+  port: 8030
+  default_camera: "C03"
+model:
+  default_id: "yolo26m_pose"
+  candidates: ["yolo26m_pose", "yolo11m_pose"]
+  device: "auto"
+rules:
+  fall_duration_threshold_s: 10.0
+  torso_angle_min_deg: 50.0
+  crouch_filter_enabled: true
+compliance:
+  offline_only: true
+  face_recognition: false
+  plate_recognition: false
+  auto_enforcement: false
+  human_review_required: true

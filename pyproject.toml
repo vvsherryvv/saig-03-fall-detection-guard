@@ -1,0 +1,10 @@
+[project]
+name = "saig-03-fall-detection-guard"
+version = "1.0.0"
+description = "江岸公共安全端侧视觉 AI · #03 人群中异常晕倒与跌倒行为识别"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
