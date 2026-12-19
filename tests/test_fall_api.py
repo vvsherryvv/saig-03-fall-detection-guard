@@ -1,12 +1,13 @@
 """End-to-end automated verification for #03 有人晕倒、跌倒识别."""
+
 import json
 
 from fastapi.testclient import TestClient
 
-from app.main import app
+from backend.app.main import app
 
 
-def test_fall_recall_normal_fp_duration_timer_and_evidence():
+def test_fall_recall_normal_fp_duration_timer_and_evidence(isolate_history):
     with TestClient(app) as client:
         st = client.get("/api/status").json()
         assert st["offline_mode"] is True
@@ -52,7 +53,9 @@ def test_fall_recall_normal_fp_duration_timer_and_evidence():
                     "model_id": "yolo11l_pose",
                     "camera_id": "CAM-JA-03",
                     "camera_location": "巴公房子南广场东侧步道",
-                    "settings_json": json.dumps({"duration_threshold_sec": 10.0, "frame_interval_sec": 2.0}),
+                    "settings_json": json.dumps(
+                        {"duration_threshold_sec": 10.0, "frame_interval_sec": 2.0}
+                    ),
                     **({"prev_tracks_json": json.dumps(tracks)} if tracks else {}),
                 },
             )
@@ -77,7 +80,11 @@ def test_fall_recall_normal_fp_duration_timer_and_evidence():
         for fr in norm_sc["frames"]:
             resp = client.post(
                 "/api/analyze",
-                data={"sample_file": fr["file"], "model_id": "yolo11l_pose", "sim_elapsed_sec": "12.0"},
+                data={
+                    "sample_file": fr["file"],
+                    "model_id": "yolo11l_pose",
+                    "sim_elapsed_sec": "12.0",
+                },
             )
             assert resp.status_code == 200
             d = resp.json()

@@ -1,6 +1,44 @@
-# #03 有人晕倒、跌倒识别与辅助提示平台（端侧 YOLO26-Pose 工程版）
+# 03 · 晕倒与跌倒行为识别
 
-> 统一平台总控与多视角评测仓库：[saig-workbench](https://github.com/vvsherryvv/saig-workbench) ｜ 已升级为 **YOLO26m-Pose（NMS-Free）** 默认端侧引擎，支持多视角公开监控视频实时抽帧分析。
+从人体关键点计算躯干和关节角度，结合姿态持续时间及复核截图提示疑似跌倒。
+
+[源码导读](#源码导读) · [系统架构](docs/ARCHITECTURE.md) · [接口与复测](docs/verification.md) · [样例数据](sample_data/) · [交付材料](deliverables/) · [模型清单](models/README.md)
+
+![晕倒与跌倒行为识别演示](deliverables/screenshots/01_fall_alert_with_evidence_card.png)
+
+## 源码导读
+
+| 环节 | 实现 |
+| --- | --- |
+| 几何计算 | [`backend/app/algorithms/geometry.py`](backend/app/algorithms/geometry.py) |
+| 姿态分类 | [`backend/app/algorithms/posture.py`](backend/app/algorithms/posture.py) |
+| 时序判断 | [`backend/app/services/fall.py`](backend/app/services/fall.py) |
+| 证据截图 | [`backend/app/services/evidence.py`](backend/app/services/evidence.py) |
+| 前端交互 | [`frontend/src/views/posture.js`](frontend/src/views/posture.js) |
+| 回归测试 | [`tests/test_fall_api.py`](tests/test_fall_api.py) |
+
+[后端入口](backend/app/main.py) 负责组装 FastAPI 服务。浏览器从 [前端入口](frontend/src/main.js) 加载交互逻辑，沿用 `/static` 资源地址，无需额外启动前端服务器。
+
+姿态提示不能判断医学原因，遮挡和视角可能造成误报。
+
+## 本地运行
+
+建议使用 Python 3.12 和 Node.js 22。请在仓库根目录运行命令。模型权重未随 Git 源码分发，放在 `models/` 下。`bash scripts/download_models.sh` 可准备 YOLO11 姿态模型。使用 YOLO26 时需另行放入 `yolo26m-pose.pt`。
+
+```bash
+make install
+make dev
+```
+
+打开 [本地页面](http://127.0.0.1:8030/)。环境已就绪时可直接 `bash start.sh`。端口可通过 `PORT` 修改。
+
+## 验证
+
+- `make lint` 检查 Python 与 JavaScript 语法。
+- `make test` 执行测试。[GitHub Actions](.github/workflows/ci.yml) 只运行无需模型的检查。
+- `make benchmark` 复测本题。分别检查倒地样例、正常动作、持续时间和复核记录。
+
+详见 [接口、评测条件与部署](docs/verification.md) 和 [开源许可](LICENSE)。
 
 ## 工程研发路线：场景 → 选型 → 评测 → 实测指标
 
@@ -20,29 +58,7 @@
 - **选型结论**：采用 **YOLO26m-Pose（17 关键点）+ 生物力学几何规则引擎**（躯干倾角 + 全身主轴倾角 + 臀踝高度比 + 屈膝角），兼顾端侧无 NMS 轻量化部署与零正常动作误报，保留 `YOLO11l-Pose / YOLO11m-Pose` 一键切换复验。
 
 
-### 4. 工程目录结构与自动化验证
-- **声明式配置**：[`configs/edge_config.yaml`](configs/edge_config.yaml)（集中管理模型、阈值与合规红线）
-- **架构与选型文档**：[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（含 Mermaid 架构图、ADR 选型记录与端侧实测指标）
-- **自动化测试与 CI**：[`tests/`](tests/) + [`.github/workflows/ci.yml`](.github/workflows/ci.yml) + [`Makefile`](Makefile) + [`pyproject.toml`](pyproject.toml)，执行 `make check` 一键完成语法检查、合规红线校验与端侧接口测试
-- **全天候监控流**：已接入总控工作台 **12 路 3 秒循环监控流**（`C01–C09` 对应 `#01–#09` 阳性样例流 + `C10–C12` 雨雾/大雪恶劣天气流），支持内网 `rtsp://` 零代码替换
 
-```text
-fall-detection-guard/
-├── .github/workflows/ci.yml   # GitHub Actions 语法与合规红线 CI
-├── app/                       # FastAPI 端侧服务与 YOLO26-Pose 17 点骨架判别引擎
-├── configs/edge_config.yaml   # 持续倒地阈值、蹲坐过滤与合规配置
-├── docs/ARCHITECTURE.md       # 端侧架构图、姿态选型 ADR 与实测指标
-├── models/README.md           # YOLO26m-Pose / YOLO11m-Pose 权重清单
-├── sample_data/               # 合规跌倒阳性与蹲/坐/弯腰对照样图
-├── scripts/                   # 离线验证脚本
-├── static/                    # 零外部 CDN 值班界面（含头部自动打码截图）
-├── tests/                     # 跌倒 API、误报过滤与合规测试
-├── Dockerfile                 # 端侧容器镜像定义
-├── Makefile                   # make run / lint / test / check
-└── pyproject.toml             # 项目元数据与 pytest 配置
-```
-
----
 
 面向江岸区历史街区与步行广场老人/游客应急帮扶场景的**纯图片、100% 本地离线** 17 关键点骨架倒地识别、持续时长计时与完整取证提示原型系统。
 
@@ -50,7 +66,7 @@ fall-detection-guard/
 
 1. **零人脸识别 / 零身份信息**：仅使用人体 17 关键点骨架坐标研判肢体姿态，不做人脸识别、不做身份比对；生成的告警取证截图默认对头部区域自动高斯模糊脱敏（可核验开关）。
 2. **辅助提示 · 人工复核制**：所有超时倒地提示均标明“AI 辅助风险提示 · 待人工复核”，内置人工复核确认台账，系统不做自动定性、不做自动处置。
-3. **100% 本地离线运行**：模型权重（`models/`）与前端页面（`static/`，无外链 CDN）全量本地化打包，强制 `ULTRALYTICS_OFFLINE=1`，零云端数据上传。
+3. **100% 本地离线运行**：模型权重（`models/`）与前端页面（`frontend/`，无外链 CDN）全量本地化打包，强制 `ULTRALYTICS_OFFLINE=1`，零云端数据上传。
 
 ---
 
@@ -73,32 +89,11 @@ fall-detection-guard/
 
 ---
 
-## 快速启动
-
-### 方式一：本地一键启动（默认端口 `8030`）
-
-```bash
-cd fall-detection-guard
-./start.sh
-```
-
-浏览器访问：**`http://127.0.0.1:8030`**（可通过 `PORT=8082 ./start.sh` 指定端口）。
-
-### 方式二：Docker 本地镜像部署
-
-```bash
-cd fall-detection-guard
-docker build -t fall-detection-guard:local .
-docker run --rm -p 8030:8030 fall-detection-guard:local
-```
-
----
-
 ## 自动化验证命令
 
 ```bash
 cd fall-detection-guard
-../crowd-risk-guard/.venv/bin/pytest -v
+.venv/bin/pytest -v
 ```
 
 ---

@@ -1,30 +1,30 @@
 """FastAPI local offline server for #03 有人晕倒、跌倒识别."""
+
 from __future__ import annotations
 
 import io
 import json
 import platform
 import time
-from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from PIL import Image
-from pydantic import BaseModel, Field
 
-from app.engine import (
+from backend.app.api.schemas import RecalcReq, ReviewReq
+from backend.app.core.config import (
     ADVISORY_DISCLAIMER,
     BASE_DIR,
     DEFAULT_CAMERAS,
     DEFAULT_SETTINGS,
-    FallDetectionEngine,
 )
+from backend.app.services.fall import FallDetectionEngine
 
-STATIC_DIR = BASE_DIR / "static"
+router = APIRouter()
+STATIC_DIR = BASE_DIR / "frontend"
 SAMPLE_DIR = BASE_DIR / "sample_data"
 RUNTIME_DIR = BASE_DIR / "runtime_data"
 ALERT_HISTORY_PATH = RUNTIME_DIR / "alert_history.json"
@@ -47,26 +47,7 @@ def _write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    engine.warmup()
-    yield
-
-
-app = FastAPI(
-    title="江岸街区晕倒跌倒风险识别与辅助提示平台",
-    description="100% 本地离线 · 17关键点骨架姿态区分 · 持续倒地计时 · 完整取证卡片（截图+时间+位置）",
-    version="1.0.0",
-    lifespan=lifespan,
-)
-
-STATIC_DIR.mkdir(parents=True, exist_ok=True)
-SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-app.mount("/samples", StaticFiles(directory=str(SAMPLE_DIR)), name="samples")
-
-
-@app.get("/")
+@router.get("/")
 async def index():
     idx = STATIC_DIR / "index.html"
     if not idx.is_file():
@@ -74,7 +55,7 @@ async def index():
     return FileResponse(idx)
 
 
-@app.get("/api/status")
+@router.get("/api/status")
 async def get_status():
     return {
         "status": "ready",
@@ -92,7 +73,7 @@ async def get_status():
     }
 
 
-@app.get("/api/scenarios")
+@router.get("/api/scenarios")
 async def get_scenarios():
     return _read_json(SAMPLE_DIR / "manifest.json", {"scenarios": []})
 
@@ -114,7 +95,7 @@ def _record_alert(ev: dict[str, Any]) -> None:
     _write_json(ALERT_HISTORY_PATH, items[:30])
 
 
-@app.post("/api/analyze")
+@router.post("/api/analyze")
 async def analyze(
     file: UploadFile | None = File(default=None),
     sample_file: str | None = Form(default=None),
@@ -138,7 +119,10 @@ async def analyze(
     elif sample_file:
         safe_name = Path(sample_file).name
         target = (SAMPLE_DIR / safe_name).resolve()
-        if not str(target).startswith(str(SAMPLE_DIR.resolve())) or not target.is_file():
+        if (
+            not str(target).startswith(str(SAMPLE_DIR.resolve()))
+            or not target.is_file()
+        ):
             raise HTTPException(status_code=404, detail=f"演练样例不存在: {safe_name}")
         img = Image.open(target)
         img.load()
@@ -161,16 +145,7 @@ async def analyze(
     return JSONResponse(result)
 
 
-class RecalcReq(BaseModel):
-    analysis_id: str
-    camera_id: str = "CAM-JA-03"
-    camera_location: str = "巴公房子南广场东侧步道"
-    settings: dict[str, Any] = Field(default_factory=dict)
-    prev_tracks: list[dict[str, Any]] | None = None
-    sim_elapsed_sec: float | None = None
-
-
-@app.post("/api/recalculate")
+@router.post("/api/recalculate")
 async def recalculate(req: RecalcReq):
     t0 = time.perf_counter()
     cached = engine.get_cache(req.analysis_id)
@@ -195,28 +170,17 @@ async def recalculate(req: RecalcReq):
     return JSONResponse(result)
 
 
-@app.get("/api/alerts")
+@router.get("/api/alerts")
 async def list_alerts():
     return {"items": _read_json(ALERT_HISTORY_PATH, [])[:12]}
 
 
-class ReviewReq(BaseModel):
-    analysis_id: str
-    event_id: str = ""
-    camera_location: str
-    alert_label: str
-    duration_sec: float = 0.0
-    decision: str
-    reviewer: str = "值守民警01"
-    note: str = ""
-
-
-@app.get("/api/reviews")
+@router.get("/api/reviews")
 async def list_reviews():
     return {"items": list(reversed(_read_json(REVIEW_LOG_PATH, [])))}
 
 
-@app.post("/api/reviews")
+@router.post("/api/reviews")
 async def create_review(req: ReviewReq):
     if req.decision not in {"confirmed_help", "false_positive", "manual_check"}:
         raise HTTPException(status_code=400, detail="无效复核结论")
