@@ -26,6 +26,22 @@
 - **自动化测试与 CI**：[`tests/`](tests/) + [`.github/workflows/ci.yml`](.github/workflows/ci.yml) + [`Makefile`](Makefile) + [`pyproject.toml`](pyproject.toml)，执行 `make check` 一键完成语法检查、合规红线校验与端侧接口测试
 - **全天候监控流**：已接入总控工作台 **12 路 3 秒循环监控流**（`C01–C09` 对应 `#01–#09` 阳性样例流 + `C10–C12` 雨雾/大雪恶劣天气流），支持内网 `rtsp://` 零代码替换
 
+```text
+fall-detection-guard/
+├── .github/workflows/ci.yml   # GitHub Actions 语法与合规红线 CI
+├── app/                       # FastAPI 端侧服务与 YOLO26-Pose 17 点骨架判别引擎
+├── configs/edge_config.yaml   # 持续倒地阈值、蹲坐过滤与合规配置
+├── docs/ARCHITECTURE.md       # 端侧架构图、姿态选型 ADR 与实测指标
+├── models/README.md           # YOLO26m-Pose / YOLO11m-Pose 权重清单
+├── sample_data/               # 合规跌倒阳性与蹲/坐/弯腰对照样图
+├── scripts/                   # 离线验证脚本
+├── static/                    # 零外部 CDN 值班界面（含头部自动打码截图）
+├── tests/                     # 跌倒 API、误报过滤与合规测试
+├── Dockerfile                 # 端侧容器镜像定义
+├── Makefile                   # make run / lint / test / check
+└── pyproject.toml             # 项目元数据与 pytest 配置
+```
+
 ---
 
 面向江岸区历史街区与步行广场老人/游客应急帮扶场景的**纯图片、100% 本地离线** 17 关键点骨架倒地识别、持续时长计时与完整取证提示原型系统。
