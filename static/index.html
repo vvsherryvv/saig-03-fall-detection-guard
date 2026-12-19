@@ -23,6 +23,8 @@
       <span class="pill info tabular" id="devicePill" style="display:none;"></span>
     </div>
 
+    <div class="quick-hint"><b>3步上手</b><span>① 点下方样例或上传照片</span><span>② 点橙色「模拟倒地 12 秒」看超时提醒</span><span>③ 右侧核对打码截图并确认</span></div>
+
     <div class="top-actions">
       <select id="cameraSelect" title="选择摄像头位置">
         <option value="CAM-JA-03|巴公房子南广场东侧步道">📍 巴公房子南广场东侧步道</option>
@@ -30,8 +32,9 @@
         <option value="CAM-JA-12|江汉关步行街休憩长椅区">📍 江汉关步行街休憩长椅区</option>
       </select>
       <select id="modelSelect" title="选择识别模式">
-        <option value="yolo11l_pose">高精度姿态模式（推荐）</option>
-        <option value="yolo11m_pose">轻量极速模式</option>
+        <option value="yolo26m_pose">YOLO26-M-Pose 端侧姿态（推荐）</option>
+        <option value="yolo11l_pose">YOLO11-L-Pose（基线对照）</option>
+        <option value="yolo11m_pose">YOLO11-M-Pose（轻量对照）</option>
       </select>
       <input type="file" id="mediaUpload" accept="image/*,video/*" multiple hidden />
       <button class="btn primary big" id="uploadBtn">📤 上传照片 / 短视频测试</button>

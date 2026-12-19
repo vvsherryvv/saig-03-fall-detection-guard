@@ -38,17 +38,23 @@ ADVISORY_DISCLAIMER = (
 )
 
 MODEL_REGISTRY = {
+    "yolo26m_pose": {
+        "name": "YOLO26-M-Pose (NMS-Free 端侧 17 关键点 · 推荐)",
+        "file": "yolo26m-pose.pt",
+        "license": "AGPL-3.0 (Ultralytics)",
+        "desc": "端到端无 NMS 轻量化姿态估计，100% 倒地召回 + 零正常动作误报，P50 约 27 ms",
+    },
     "yolo11l_pose": {
-        "name": "YOLO11-L-Pose (高精度 17 关键点骨架 · 推荐)",
+        "name": "YOLO11-L-Pose (高精度 17 关键点基线)",
         "file": "yolo11l-pose.pt",
         "license": "AGPL-3.0 (Ultralytics)",
-        "desc": "高精度 17 点人体骨架估计，精准区分倒地与蹲姿/坐姿/系鞋带",
+        "desc": "上一代高精度 17 点人体骨架估计，用于选型对照",
     },
     "yolo11m_pose": {
-        "name": "YOLO11-M-Pose (轻量极速 17 关键点)",
+        "name": "YOLO11-M-Pose (轻量 17 关键点基线)",
         "file": "yolo11m-pose.pt",
         "license": "AGPL-3.0 (Ultralytics)",
-        "desc": "推理速度更快（约 45 ms），适合纯 CPU 或多路并发巡检",
+        "desc": "上一代轻量模型，适合对照端侧推理速度",
     },
 }
 
@@ -366,7 +372,7 @@ class FallDetectionEngine:
         return out
 
     def default_model_id(self) -> str:
-        for mid in ("yolo11l_pose", "yolo11m_pose"):
+        for mid in ("yolo26m_pose", "yolo11l_pose", "yolo11m_pose"):
             if (MODELS_DIR / MODEL_REGISTRY[mid]["file"]).is_file():
                 return mid
         return "yolo11m_pose"

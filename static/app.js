@@ -477,7 +477,7 @@
         ? `目标处于倒地姿态，持续超过 ${state.settings.duration_threshold_sec} 秒将自动生成含截图/时间/点位的提示卡片`
         : "17 关键点骨架姿态研判正常，未检测到持续倒地事件（蹲/坐/系鞋带均已排除）");
 
-    $("canvasMeta").textContent = `${state.currentSourceName || d.source_name} · ${d.camera_id} ${d.camera_location} · ${d.model_name}`;
+    $("canvasMeta").textContent = `${state.currentSourceName || d.source_name} · ${d.camera_location}`;
 
     // Timer bar
     const dur = d.summary.max_fallen_duration_sec || 0;
@@ -515,7 +515,7 @@
 
     const t = d.timing || {};
     $("kpiLatency").textContent = `${t.total_ms ?? t.inference_ms ?? "--"} ms`;
-    $("kpiLatencySub").textContent = `骨架推理 ${t.inference_ms ?? "--"} ms · 100% 本地离线`;
+    $("kpiLatencySub").textContent = `本机离线分析 · 用时 ${((t.inference_ms ?? 0) / 1000).toFixed(2)} 秒`;
     $("kpiSpeedBadge").className = `tag-badge ${t.under_1s !== false ? "pass" : "red"}`;
 
     // Evidence Card (Screenshot + Time + Camera Location)
